@@ -12,9 +12,9 @@ import com.example.kartik.model.User;
 import com.example.kartik.repo.UrlClickRepository;
 import com.example.kartik.repo.UrlRepository;
 import com.example.kartik.repo.UserRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -100,6 +100,7 @@ public class UrlService {
         urlRepository.delete(mapping);
     }
 
+    @Transactional(readOnly = true)
     public Analytics getLinkAnalytics(String shortAlias, String email) {
         UrlMapping mapping = findOwnedMapping(shortAlias, email);
 
