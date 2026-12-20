@@ -38,8 +38,8 @@ public class UrlController {
     }
 
     @PostMapping("/api/custom")
-    public ResponseEntity<UrlResponse> createCustomUrl(@Valid @RequestBody CustomUrlRequest request) {
-        UrlResponse response = urlService.createCustomUrl(request);
+    public ResponseEntity<UrlResponse> createCustomUrl(@Valid @RequestBody CustomUrlRequest request, Principal principal) {
+        UrlResponse response = urlService.createCustomUrl(request, principal.getName());
         return ResponseEntity.ok(response);
     }
 
@@ -52,14 +52,14 @@ public class UrlController {
     }
 
     @DeleteMapping("/api/delete/{shortAlias}")
-    public ResponseEntity<String> deleteUrl(@PathVariable String shortAlias) {
-        urlService.deleteUrl(shortAlias);
+    public ResponseEntity<String> deleteUrl(@PathVariable String shortAlias, Principal principal) {
+        urlService.deleteUrl(shortAlias, principal.getName());
         return ResponseEntity.ok("URL and its associated clicks are successfully deleted");
     }
 
     @GetMapping("/api/analytics/{shortAlias}")
-    public ResponseEntity<Analytics> getAnalytics(@PathVariable String shortAlias) {
-        Analytics analytics = urlService.getLinkAnalytics(shortAlias);
+    public ResponseEntity<Analytics> getAnalytics(@PathVariable String shortAlias, Principal principal) {
+        Analytics analytics = urlService.getLinkAnalytics(shortAlias, principal.getName());
         return ResponseEntity.ok(analytics);
     }
 }

@@ -16,7 +16,7 @@ public class RateLimitFilter implements Filter {
     private final ConcurrentHashMap<String, AtomicInteger> requestCounts = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Long> timeStamps = new ConcurrentHashMap<>();
 
-    private static final int MAX_REQUESTS = 5;
+    private static final int MAX_REQUESTS = 20;
     private static final long TIME_WINDOW = 60000;
 
     @Override
@@ -25,6 +25,11 @@ public class RateLimitFilter implements Filter {
 
         HttpServletRequest req = (HttpServletRequest) request;
         HttpServletResponse res = (HttpServletResponse) response;
+
+        if ("OPTIONS".equalsIgnoreCase(req.getMethod())) {
+            chain.doFilter(request, response);
+            return;
+        }
 
         String path = req.getRequestURI();
         if (path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs") || path.startsWith("/h2-console")) {

@@ -17,6 +17,7 @@ public class CorsConfig {
         config.setAllowCredentials(true);
         config.addAllowedOrigin("http://127.0.0.1:5500");
         config.addAllowedOrigin("http://localhost:5500");
+        config.addAllowedOrigin("https://url-shortener-frontend-bay-kappa.vercel.app");
         config.addAllowedHeader("*");
         config.addAllowedMethod("*");
 
