@@ -38,6 +38,9 @@ public class AuthService {
     @Value("${resend.from:LinkPulse <onboarding@resend.dev>}")
     private String resendFrom;
 
+    @Value("${brevo.api-key:}")
+    private String brevoApiKey;
+
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     public AuthResponse register(RegisterRequest request) {
@@ -106,11 +109,12 @@ public class AuthService {
     }
 
     public void forgotPassword(ForgotPasswordRequest request) {
+        boolean hasBrevo = brevoApiKey != null && !brevoApiKey.isBlank() && mailUsername != null && !mailUsername.isBlank();
         boolean hasResend = resendApiKey != null && !resendApiKey.isBlank();
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
         boolean hasSmtp = mailSender != null && mailUsername != null && !mailUsername.isBlank();
 
-        if (!hasResend && !hasSmtp) {
+        if (!hasBrevo && !hasResend && !hasSmtp) {
             throw new RuntimeException("Email service is not configured yet.");
         }
 
@@ -123,7 +127,21 @@ public class AuthService {
             String subject = "LinkPulse Password Reset Code";
             String body = "Your LinkPulse password reset code is: " + otp + "\n\nThis code expires in 10 minutes.";
 
-            if (hasResend) {
+            if (hasBrevo) {
+                RestClient.create()
+                        .post()
+                        .uri("https://api.brevo.com/v3/smtp/email")
+                        .header("api-key", brevoApiKey)
+                        .header("Content-Type", "application/json")
+                        .body(Map.of(
+                                "sender", Map.of("name", "LinkPulse", "email", mailUsername),
+                                "to", new Object[]{Map.of("email", user.getEmail())},
+                                "subject", subject,
+                                "textContent", body
+                        ))
+                        .retrieve()
+                        .toBodilessEntity();
+            } else if (hasResend) {
                 RestClient.create()
                         .post()
                         .uri("https://api.resend.com/emails")
