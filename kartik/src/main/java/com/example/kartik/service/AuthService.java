@@ -32,6 +32,12 @@ public class AuthService {
     @Value("${spring.mail.username:}")
     private String mailUsername;
 
+    @Value("${resend.api-key:}")
+    private String resendApiKey;
+
+    @Value("${resend.from:LinkPulse <onboarding@resend.dev>}")
+    private String resendFrom;
+
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     public AuthResponse register(RegisterRequest request) {
@@ -100,8 +106,11 @@ public class AuthService {
     }
 
     public void forgotPassword(ForgotPasswordRequest request) {
+        boolean hasResend = resendApiKey != null && !resendApiKey.isBlank();
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        if (mailSender == null || mailUsername == null || mailUsername.isBlank()) {
+        boolean hasSmtp = mailSender != null && mailUsername != null && !mailUsername.isBlank();
+
+        if (!hasResend && !hasSmtp) {
             throw new RuntimeException("Email service is not configured yet.");
         }
 
@@ -111,12 +120,31 @@ public class AuthService {
             user.setResetOtpExpiresAt(LocalDateTime.now().plusMinutes(10));
             userRepository.save(user);
 
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(mailUsername);
-            message.setTo(user.getEmail());
-            message.setSubject("LinkPulse Password Reset Code");
-            message.setText("Your LinkPulse password reset code is: " + otp + "\n\nThis code expires in 10 minutes.");
-            mailSender.send(message);
+            String subject = "LinkPulse Password Reset Code";
+            String body = "Your LinkPulse password reset code is: " + otp + "\n\nThis code expires in 10 minutes.";
+
+            if (hasResend) {
+                RestClient.create()
+                        .post()
+                        .uri("https://api.resend.com/emails")
+                        .header("Authorization", "Bearer " + resendApiKey)
+                        .header("Content-Type", "application/json")
+                        .body(Map.of(
+                                "from", resendFrom,
+                                "to", new String[]{user.getEmail()},
+                                "subject", subject,
+                                "text", body
+                        ))
+                        .retrieve()
+                        .toBodilessEntity();
+            } else {
+                SimpleMailMessage message = new SimpleMailMessage();
+                message.setFrom(mailUsername);
+                message.setTo(user.getEmail());
+                message.setSubject(subject);
+                message.setText(body);
+                mailSender.send(message);
+            }
         });
     }
 
